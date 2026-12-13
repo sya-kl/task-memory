@@ -18,6 +18,7 @@
 
 ```text
 请将 https://github.com/sya-kl/task-memory 安装为我的全局 Codex 技能。
+将 global-rules.md 的中文口令规则合并到 Codex 用户级 AGENTS.md，保留其他规则，避免重复添加。
 检查 Python 版本和安装目录，运行仓库自带的 test_memory.py，
 告诉我测试是否通过，以及如何在新对话中使用。
 ```
@@ -33,7 +34,9 @@
 | Windows | `C:\Users\你的用户名\.codex\skills\task-memory\SKILL.md` |
 | macOS / Linux | `~/.codex/skills/task-memory/SKILL.md` |
 
-**验证安装**：重新打开 Codex，在新对话中输入 `$task-memory 接管`。首次使用时若提示没有进行中的任务，说明当前还没有存档。接下来去有工作内容的对话做一次交接。
+**启用中文短口令**：手动安装或从旧版升级时，将 [global-rules.md](global-rules.md) 的内容追加到 `~/.codex/AGENTS.md`（自定义目录时为 `$CODEX_HOME/AGENTS.md`）。文件不存在可新建，已有同名规则则只更新该段。仅下载技能不会自动修改全局指令。
+
+**验证安装**：重新打开 Codex，在新对话中只发 `接管`。应先显示未完成任务，再让你选择。没有记录时会提示回原对话交接。查询只读任务摘要，不需要写入数据目录。若不希望添加全局规则，也可以直接输入 `$task-memory 接管`。
 
 ## 第一次交接
 
@@ -144,7 +147,7 @@ Codex 会读取记录，检查文件是否还在、内容有没有变化，再�
 <details>
 <summary>维护、备份与测试</summary>
 
-- 备份整个数据目录，包括隐藏的编号计数器。执行任务列表命令会根据任务文件重建索引。
+- 备份整个数据目录，包括隐藏的编号计数器。短口令使用只读查询 pending。需要重建索引时在技能目录运行 `python scripts/memory.py list`。
 - 脚本使用 SQLite 本地锁、版本检查和原子替换保护写入。建议使用本机磁盘。二次确认适用于技能操作，无法阻止其他程序直接改动文件。
 - 在仓库根目录运行 `python test_memory.py`，用临时数据验证主要流程。查看 [技能指令](SKILL.md) 或 [存储脚本](scripts/memory.py)。
 

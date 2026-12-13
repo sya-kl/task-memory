@@ -49,6 +49,20 @@ def index():
     atomic(ROOT / "INDEX.md", "\n".join(rows) + "\n")
 
 
+def pending():
+    """List active tasks without acquiring write permissions or reading archives."""
+    try:
+        paths = sorted(p for p in ACTIVE.iterdir() if re.fullmatch(r"T[0-9]{3,}\.md", p.name))
+    except FileNotFoundError:
+        paths = []
+    if not paths:
+        print(f"没有进行中的任务（{ACTIVE}）。可回到原对话发送「交接」。")
+    for path in paths:
+        with path.open(encoding="utf8") as f:
+            meta = json.loads(f.readline().rstrip()[5:-4])
+        print(path.stem, meta["name"], meta["updated"], meta["summary"], sep="\t")
+
+
 def run(a):
     now = datetime.now().astimezone().isoformat(timespec="seconds")
     cmd = a.action
@@ -138,13 +152,16 @@ def run(a):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices="list done new join show update leave rename finish drop restore history".split())
+    parser.add_argument("action", choices="pending list done new join show update leave rename finish drop restore history".split())
     parser.add_argument("id", nargs="?")
     for field in ("name", "role", "summary", "window", "confirm"):
         parser.add_argument("--" + field)
     parser.add_argument("--version", type=int)
     parser.add_argument("--input", type=Path)
     args = parser.parse_args()
+    if args.action == "pending":
+        pending()
+        raise SystemExit(0)
     for directory in (ACTIVE, DONE):
         directory.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(ROOT / ".lock", timeout=15) as lock:

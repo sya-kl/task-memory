@@ -9,6 +9,8 @@ with tempfile.TemporaryDirectory() as d:
     os.environ['TASK_MEMORY_HOME']=d
     root=Path(d)
     src=root/'demo'
+    assert '没有进行中的任务' in call('pending')
+    assert not list(root.iterdir())
     a=call('new|--name|demo').split()[1]
     b=call('join|T001|--role|核验').split()[1]
     def action(cmd,key,v,extra='',fail=False):
@@ -33,4 +35,11 @@ with tempfile.TemporaryDirectory() as d:
         assert ('demo' in call('done'))==(cmd=='finish')
     assert src.exists() and 'demo' not in (root/'INDEX.md').read_text(encoding='utf8')
     assert 'T002' in call('new|--name|next')
+    call('new|--name|小说')
+    before = {p:p.stat().st_mtime_ns for p in root.rglob('*')}
+    rows = call('pending').splitlines()
+    assert [r.split('\t')[:2] for r in rows] == [['T002','next'],['T003','小说']]
+    assert before == {p:p.stat().st_mtime_ns for p in root.rglob('*')}
+    (root/'进行中/T003.md').rename(root/'已完成/T003.md')
+    assert 'T003' not in call('pending')
     print('PASS')
